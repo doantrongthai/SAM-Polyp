@@ -1,0 +1,5 @@
+base_config: base_sam2.yaml
+method_type: gfsam
+backbone:
+  sam_backend: sam1
+  vendor_dir: vendor/GF-SAM

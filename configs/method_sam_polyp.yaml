@@ -1,0 +1,36 @@
+base_config: base_sam2.yaml
+method_type: sam_polyp
+
+model:
+  n_fg_prototypes: 10
+  n_bg_prototypes: 10
+  slic_compactness: 20.0
+  slic_sigma: 1.0
+  p_runs: 10
+  lamda: 1.0
+  diffusion_temp: 20.0
+  weight_gamma: 1.0
+  q_top_ratio: 0.10
+  rev_top_ratio: 0.10
+  thre_low: 0.40
+  thre_high: 0.70
+  thre_step: 0.05
+  area_ref_perc: 50.0
+  area_alpha: 0.30
+  cov_thresh: 0.90
+  iou_thresh: 0.80
+  max_iter: 5
+  use_active_bg_slic: true
+  use_margin_affinity: true
+  use_bg_guided_prompts: true
+  allow_uniform_weight_fallback: false
+  margin_offset: 0.05
+  margin_scale: 8.0
+  bg_weight: 1.0
+  abstention_margin_threshold: null  # Set via validation when evaluating datasets with negative frames (e.g., PolypGen)
+
+calibration_grid:
+  margin_offset: [0.0, 0.05]
+  margin_scale: [6.0, 10.0]
+  bg_weight: [0.5, 1.0]
+  n_bg_prototypes: [10]

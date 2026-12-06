@@ -1,0 +1,52 @@
+# Canonical dataset specification and split configuration (zero magic numbers in code).
+huggingface_repo: "doantrongthai/polyp"
+huggingface_repo_type: "dataset"
+
+preprocessing:
+  mask_binarize_threshold: 127
+  near_dup_rep_dhash_threshold: 8
+  sequential_adj_dhash_threshold: 10
+  max_sequential_cluster_len: 15
+
+splitting:
+  seed: 42
+  val_fraction: 0.20
+  n_support_seeds: 5
+  support_min_fg_ratio: 0.01
+  support_max_fg_ratio: 0.40
+
+datasets:
+  kvasir:
+    archive: "kvasir-seg.zip"
+    sha256: "03b30e21d584e04facf49397a2576738fd626815771afbbf788f74a7153478f7"
+    include_in_main_avg: true
+    subset_of: null
+    notes: "Kvasir-SEG full 1,000 polyp images (.jpg image / .jpg RGB mask)."
+
+  clinicdb:
+    archive: "ClinicDB.zip"
+    sha256: "a7f2371271c5bd636f19907fe7dca2eab1eaea8251e9aae93a30183a49484351"
+    include_in_main_avg: true
+    subset_of: null
+    notes: "CVC-ClinicDB 612 images (.png); sequential frame numbering re-grouped by video cuts."
+
+  colondb:
+    archive: "ColonDB.zip"
+    sha256: "e14bd49b2b75cc9c22d59119be7f03ccaae91d0ecf01165c40e984b10fbdfa3f"
+    include_in_main_avg: true
+    subset_of: null
+    notes: "CVC-ColonDB raw 380 -> 346 unique MD5 images after exact deduplication."
+
+  bkai:
+    archive: "BKAI.zip"
+    sha256: "13ab27180fbe4765456daf00130dddfa36746cc7acc983b03f6c65fd8f5ca80b"
+    include_in_main_avg: true
+    subset_of: null
+    notes: "BKAI-IGH-NeoPolyp raw 999 -> 996 unique MD5 images (.png image / .jpeg mask binarized >127)."
+
+  cvc300:
+    archive: "CVC300.zip"
+    sha256: "9780f77a7c4efa147697bfeecc6d1db76e8e1f82be8d9016089e4d321e715aab"
+    include_in_main_avg: false
+    subset_of: "colondb"
+    notes: "58 unique MD5 images (66 raw); 100% exact MD5 subset of ColonDB.zip frames 149..208. Disclosed separately and excluded from macro average."

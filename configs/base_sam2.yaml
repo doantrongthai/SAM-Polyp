@@ -1,0 +1,28 @@
+# Shared experiment defaults (one base inherited via `base_config`).
+seed: 42
+deterministic: true
+
+backbone:
+  mode: real
+  dinov2_arch: vit_large
+  dinov2_checkpoint: weights/dinov2_vitl14_pretrain.pth
+  img_size: 560
+  patch_size: 14
+  sam_backend: sam2
+  sam2_config: configs/sam2/sam2_hiera_l.yaml
+  sam2_checkpoint: weights/sam2_hiera_large.pt
+  sam1_arch: vit_h
+  sam1_checkpoint: weights/sam_vit_h_4b8939.pth
+  sam_image_size: 1024
+  precision: auto  # auto selects float16 on T4 (sm_75), bfloat16 on Ampere+
+  feature_cache_dir: cache/dinov2_fp16
+
+evaluation:
+  # Default main benchmark uses the 4 clean dedup datasets (CVC300 disclosed separately due to 58/58 overlap with ColonDB)
+  datasets:
+    - kvasir
+    - clinicdb
+    - colondb
+    - bkai
+  val_seeds: [0, 1]
+  seeds: [0, 1, 2, 3, 4]

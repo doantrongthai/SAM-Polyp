@@ -1,0 +1,4 @@
+# Ablation A3: Enable A1 + BG-Guided Negative Anchors in SAM2 iterative prompting (without margin prior).
+base_config: a1_active_bg_slic.yaml
+model:
+  use_bg_guided_prompts: true

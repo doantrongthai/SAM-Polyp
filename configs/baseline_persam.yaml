@@ -1,0 +1,4 @@
+base_config: base_sam2.yaml
+method_type: persam
+backbone:
+  sam_backend: sam1

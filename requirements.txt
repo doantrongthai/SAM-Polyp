@@ -1,0 +1,20 @@
+# Pinned CUDA 12.1 reproducibility environment for Google Colab T4 / Docker / Linux GPU servers.
+# For local CPU verification only, see requirements-dev-cpu.txt.
+--extra-index-url https://download.pytorch.org/whl/cu121
+torch==2.4.1+cu121
+torchvision==0.19.1+cu121
+numpy==1.26.4
+pillow==10.4.0
+opencv-python==4.10.0.84
+scipy==1.14.1
+scikit-image==0.24.0
+scikit-learn==1.5.2
+pyyaml==6.0.2
+pandas==2.2.3
+matplotlib==3.9.2
+tqdm==4.66.5
+omegaconf==2.3.0
+huggingface_hub==0.25.2
+POT==0.9.4
+transformers==4.45.2
+pytest==8.3.3

@@ -1,0 +1,8 @@
+# Ablation A2: Enable A1 + Margin-Calibrated Affinity replacing softmax + double min-max.
+base_config: a1_active_bg_slic.yaml
+model:
+  use_margin_affinity: true
+  allow_uniform_weight_fallback: false
+  margin_offset: 0.05
+  margin_scale: 8.0
+  bg_weight: 1.0

@@ -1,0 +1,5 @@
+# Ablation A1: Fix RPG-SAM dead background branch (enable active SLIC BG prototypes while keeping min-max prior).
+base_config: ../method_rpgsam.yaml
+model:
+  n_bg_prototypes: 10
+  use_active_bg_slic: true

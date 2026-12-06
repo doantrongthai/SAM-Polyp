@@ -1,0 +1,7 @@
+base_config: base_sam2.yaml
+method_type: matcher
+backbone:
+  sam_backend: sam1
+  vendor_dir: vendor/Matcher
+model:
+  max_sample_iterations: 30

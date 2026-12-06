@@ -14,6 +14,7 @@ NOTEBOOK_SPECS = [
         "need_sam1": True,
         "need_sam2": False,
         "need_dinov2": False,
+        "need_dinov2_weight": False,
         "vendor_repo": None,
         "extra_pip": ["git+https://github.com/facebookresearch/segment-anything.git"],
         "is_ours": False,
@@ -26,9 +27,10 @@ NOTEBOOK_SPECS = [
         "config": "configs/baseline_protosam.yaml",
         "need_sam1": True,
         "need_sam2": False,
-        "need_dinov2": True,
+        "need_dinov2": False,  # ProtoSAM loads dinov2_vitl14 via torch.hub
+        "need_dinov2_weight": False,
         "vendor_repo": ("ProtoSAM", "https://github.com/levayz/ProtoSAM.git"),
-        "extra_pip": ["git+https://github.com/facebookresearch/segment-anything.git"],
+        "extra_pip": ["git+https://github.com/facebookresearch/segment-anything.git", "kneed", "safetensors"],
         "is_ours": False,
         "is_ablations": False,
     },
@@ -39,9 +41,10 @@ NOTEBOOK_SPECS = [
         "config": "configs/baseline_gfsam.yaml",
         "need_sam1": True,
         "need_sam2": False,
-        "need_dinov2": True,
+        "need_dinov2": False,  # GF-SAM bundles its own dinov2/ and segment_anything/
+        "need_dinov2_weight": True,
         "vendor_repo": ("GF-SAM", "https://github.com/ANDYZAQ/GF-SAM.git"),
-        "extra_pip": ["git+https://github.com/facebookresearch/segment-anything.git"],
+        "extra_pip": [],
         "is_ours": False,
         "is_ablations": False,
     },
@@ -53,6 +56,7 @@ NOTEBOOK_SPECS = [
         "need_sam1": True,
         "need_sam2": False,
         "need_dinov2": False,
+        "need_dinov2_weight": False,
         "vendor_repo": ("MAUP", "https://github.com/YazhouZhu19/MAUP.git"),
         "extra_pip": ["git+https://github.com/facebookresearch/segment-anything.git", "transformers"],
         "is_ours": False,
@@ -65,9 +69,10 @@ NOTEBOOK_SPECS = [
         "config": "configs/baseline_matcher.yaml",
         "need_sam1": True,
         "need_sam2": False,
-        "need_dinov2": True,
+        "need_dinov2": False,  # Matcher bundles its own dinov2/ and modified segment_anything/ (do not pip shadow it)
+        "need_dinov2_weight": True,
         "vendor_repo": ("Matcher", "https://github.com/aim-uofa/Matcher.git"),
-        "extra_pip": ["git+https://github.com/facebookresearch/segment-anything.git", "POT"],
+        "extra_pip": ["POT"],
         "is_ours": False,
         "is_ablations": False,
     },
@@ -79,6 +84,7 @@ NOTEBOOK_SPECS = [
         "need_sam1": False,
         "need_sam2": True,
         "need_dinov2": True,
+        "need_dinov2_weight": True,
         "vendor_repo": None,
         "extra_pip": [],
         "is_ours": False,
@@ -92,6 +98,7 @@ NOTEBOOK_SPECS = [
         "need_sam1": False,
         "need_sam2": True,
         "need_dinov2": True,
+        "need_dinov2_weight": True,
         "vendor_repo": None,
         "extra_pip": [],
         "is_ours": True,
@@ -105,6 +112,7 @@ NOTEBOOK_SPECS = [
         "need_sam1": False,
         "need_sam2": True,
         "need_dinov2": True,
+        "need_dinov2_weight": True,
         "vendor_repo": None,
         "extra_pip": ["matplotlib"],
         "is_ours": False,
@@ -154,22 +162,23 @@ def build_notebook(spec: dict) -> dict:
         "!git pull",
         "!pip install -q --no-deps --no-build-isolation -e .",
         "!pip install -q pyyaml pandas scikit-image scikit-learn scipy opencv-python huggingface_hub omegaconf tqdm pytest",
+        "%env XFORMERS_DISABLED=1",
     ]
     if spec["extra_pip"]:
         for pkg in spec["extra_pip"]:
             setup_lines.append(f"!pip install -q {pkg}")
     setup_lines.append("import os; os.makedirs('vendor', exist_ok=True); os.makedirs('weights', exist_ok=True)")
 
+    py_paths = ["/content/SAM-Polyp/src"]
     if spec["need_dinov2"]:
-        setup_lines.extend(
-            [
-                "![ ! -d vendor/dinov2 ] && git clone --depth 1 https://github.com/facebookresearch/dinov2.git vendor/dinov2",
-                "%env PYTHONPATH=/content/SAM-Polyp/src:/content/SAM-Polyp/vendor/dinov2",
-                "!wget -nc -q -P weights https://dl.fbaipublicfiles.com/dinov2/dinov2_vitl14/dinov2_vitl14_pretrain.pth",
-            ]
+        setup_lines.append(
+            "![ ! -d vendor/dinov2 ] && git clone --depth 1 https://github.com/facebookresearch/dinov2.git vendor/dinov2"
         )
-    else:
-        setup_lines.append("%env PYTHONPATH=/content/SAM-Polyp/src")
+        py_paths.append("/content/SAM-Polyp/vendor/dinov2")
+    if spec.get("need_dinov2_weight"):
+        setup_lines.append(
+            "!wget -nc -q -P weights https://dl.fbaipublicfiles.com/dinov2/dinov2_vitl14/dinov2_vitl14_pretrain.pth"
+        )
     if spec["need_sam2"]:
         setup_lines.extend(
             [
@@ -187,6 +196,7 @@ def build_notebook(spec: dict) -> dict:
     if spec["vendor_repo"]:
         vname, vurl = spec["vendor_repo"]
         setup_lines.append(f"![ ! -d vendor/{vname} ] && git clone --depth 1 {vurl} vendor/{vname}")
+        py_paths.insert(0, f"/content/SAM-Polyp/vendor/{vname}")
         if vname == "MAUP":
             setup_lines.extend(
                 [
@@ -194,6 +204,7 @@ def build_notebook(spec: dict) -> dict:
                     "from transformers import Dinov2Model\nDinov2Model.from_pretrained('facebook/dinov2-large').save_pretrained('./dinov2_weights')",
                 ]
             )
+    setup_lines.append("%env PYTHONPATH=" + ":".join(py_paths))
 
     cells.append(_code_cell("\n".join(setup_lines)))
 
@@ -241,7 +252,8 @@ def build_notebook(spec: dict) -> dict:
         )
         cells.append(
             _code_cell(
-                "# Step 4: Full Calibration on Validation ONLY (capped at 60 val queries/dataset for T4 time budget) -> Full 5-Seed Test Eval -> Profiling\n"
+                sam2_override_block
+                + "# Step 4: Full Calibration on Validation ONLY (capped at 60 val queries/dataset for T4 time budget) -> Full 5-Seed Test Eval -> Profiling\n"
                 + f"!python -m sam_polyp.cli.train --config {cfg_path} --data-root /content/polyp_data "
                 + f"--output-dir /content/drive/MyDrive/SAM-Polyp-Outputs/calibration --run-name sam_polyp_val --max-val-samples 60{ov_full_flag}\n"
                 + f"!python -m sam_polyp.cli.evaluate --config {cfg_path} "
@@ -295,7 +307,8 @@ def build_notebook(spec: dict) -> dict:
         )
         cells.append(
             _code_cell(
-                f"# Step 4: Full 5-seed Test Evaluation + Efficiency Profiling for {run_name}\n"
+                sam2_override_block
+                + f"# Step 4: Full 5-seed Test Evaluation + Efficiency Profiling for {run_name}\n"
                 + f"!python -m sam_polyp.cli.evaluate --config {cfg_path} --data-root /content/polyp_data "
                 + f"--output-dir /content/drive/MyDrive/SAM-Polyp-Outputs/main_eval --run-name {run_name}{ov_full_flag}\n"
                 + f"!python -m sam_polyp.cli.profile_efficiency --config {cfg_path} "

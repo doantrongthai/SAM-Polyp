@@ -229,16 +229,22 @@ class PerSAMStandaloneBaseline:
         sup_rgb = cv2.resize(support_img_np, (1024, 1024))
         sup_msk = (cv2.resize(support_mask_np.astype(np.uint8), (1024, 1024), interpolation=cv2.INTER_NEAREST) > 0).astype(np.uint8)
         src_pred.set_image(sup_rgb)
-        ref_feat = src_pred.get_image_embedding().squeeze(0)  # (C, 64, 64)
+        ref_feat = src_pred.get_image_embedding().squeeze(0).float()  # (C, 64, 64)
         fh, fw = ref_feat.shape[-2:]
-        msk_small = F.interpolate(torch.from_numpy(sup_msk).float()[None, None], size=(fh, fw), mode="bilinear")[0, 0] > 0.5
+        msk_small = (
+            F.interpolate(torch.from_numpy(sup_msk).float()[None, None], size=(fh, fw), mode="bilinear")[0, 0] > 0.5
+        ).to(ref_feat.device)
         if int(msk_small.sum()) == 0:
             msk_small[fh // 2, fw // 2] = True
         fg_vec = F.normalize(ref_feat.permute(1, 2, 0)[msk_small].mean(dim=0, keepdim=True), p=2, dim=1)
 
-        qry_rgb = cv2.resize(query_img_np, (1024, 1024))
-        src_pred.set_image(qry_rgb)
-        qry_feat = src_pred.get_image_embedding().squeeze(0)
+        if self.sam1 is None:
+            # Query feature embedding is already cached on self.predictor after set_image(query_img_np)
+            self.predictor.set_image(query_img_np)
+        else:
+            qry_rgb = cv2.resize(query_img_np, (1024, 1024))
+            src_pred.set_image(qry_rgb)
+        qry_feat = src_pred.get_image_embedding().squeeze(0).float()
         qry_flat = F.normalize(qry_feat.permute(1, 2, 0).reshape(-1, fg_vec.shape[1]), p=2, dim=1)
         sim = (qry_flat @ fg_vec.T).reshape(fh, fw)
         sim_up = F.interpolate(sim[None, None], size=(self.predictor.sam_image_size, self.predictor.sam_image_size), mode="bilinear")[0, 0]
@@ -248,7 +254,8 @@ class PerSAMStandaloneBaseline:
         py, px = int(pos_idx // sim_up.shape[1]), int(pos_idx % sim_up.shape[1])
         ny, nx = int(neg_idx // sim_up.shape[1]), int(neg_idx % sim_up.shape[1])
 
-        self.predictor.set_image(query_img_np)
+        if self.sam1 is not None:
+            self.predictor.set_image(query_img_np)
         masks, _, _ = self.predictor.predict(
             point_coords=np.array([[px, py], [nx, ny]], dtype=np.float32),
             point_labels=np.array([1, 0], dtype=np.int32),
@@ -278,9 +285,10 @@ class MAUPVendorAdapter:
         support_mask_np: np.ndarray,
         query_img_np: np.ndarray,
     ) -> dict[str, Any]:
-        sup_t = torch.from_numpy(cv2.resize(support_img_np, (560, 560))).permute(2, 0, 1).float().div(255.0).unsqueeze(0).to(self.device)
-        msk_t = torch.from_numpy((cv2.resize(support_mask_np, (560, 560), interpolation=cv2.INTER_NEAREST) > 0).astype(np.float32)).unsqueeze(0).to(self.device)
-        qry_t = torch.from_numpy(cv2.resize(query_img_np, (560, 560))).permute(2, 0, 1).float().div(255.0).unsqueeze(0).to(self.device)
+        # HuggingFace facebook/dinov2-large expects native 518x518 when interpolate_pos_encoding is not passed
+        sup_t = torch.from_numpy(cv2.resize(support_img_np, (518, 518))).permute(2, 0, 1).float().div(255.0).unsqueeze(0).to(self.device)
+        msk_t = torch.from_numpy((cv2.resize(support_mask_np, (518, 518), interpolation=cv2.INTER_NEAREST) > 0).astype(np.float32)).unsqueeze(0).to(self.device)
+        qry_t = torch.from_numpy(cv2.resize(query_img_np, (518, 518))).permute(2, 0, 1).float().div(255.0).unsqueeze(0).to(self.device)
         dummy_qmask = torch.zeros_like(msk_t)
         pred_probs = self.model([[sup_t]], [[msk_t]], [qry_t], dummy_qmask)
         # MAUP fewshot.py returns [1-mask, mask] probability channels in [0, 1], not logits

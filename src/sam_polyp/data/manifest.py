@@ -318,7 +318,7 @@ def generate_leak_free_splits(
             sub.loc[row_idx, "support_seed_role"] = f"seed_{k}"
 
         out_csv = sdir / f"{ds_key}_splits.csv"
-        sub.to_csv(out_csv, index=False)
+        sub.to_csv(out_csv, index=False, lineterminator="\n")
         split_sha256[out_csv.name] = hashlib.sha256(out_csv.read_bytes()).hexdigest()
 
         summary[ds_key] = {
@@ -331,7 +331,7 @@ def generate_leak_free_splits(
         }
 
     master_csv = sdir / "master_manifest.csv"
-    master_df.to_csv(master_csv, index=False)
+    master_df.to_csv(master_csv, index=False, lineterminator="\n")
     split_sha256[master_csv.name] = hashlib.sha256(master_csv.read_bytes()).hexdigest()
     summary["split_csv_sha256"] = split_sha256
     return summary

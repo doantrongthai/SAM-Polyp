@@ -106,6 +106,7 @@ class GFSAMVendorAdapter:
             sam_weights=str(sam_weights),
             device=device,
         )
+        self.device = device
         self.model = build_model(args)
 
     @torch.no_grad()
@@ -116,9 +117,9 @@ class GFSAMVendorAdapter:
         query_img_np: np.ndarray,
     ) -> dict[str, Any]:
         inp = self.model.input_size
-        sup_t = torch.from_numpy(cv2.resize(support_img_np, inp)).permute(2, 0, 1).float().div(255.0)[None, None]
-        msk_t = torch.from_numpy((cv2.resize(support_mask_np, inp, interpolation=cv2.INTER_NEAREST) > 0).astype(np.float32))[None, None]
-        qry_t = torch.from_numpy(cv2.resize(query_img_np, inp)).permute(2, 0, 1).float().div(255.0)[None]
+        sup_t = torch.from_numpy(cv2.resize(support_img_np, inp)).permute(2, 0, 1).float().div(255.0)[None, None].to(self.device)
+        msk_t = torch.from_numpy((cv2.resize(support_mask_np, inp, interpolation=cv2.INTER_NEAREST) > 0).astype(np.float32))[None, None].to(self.device)
+        qry_t = torch.from_numpy(cv2.resize(query_img_np, inp)).permute(2, 0, 1).float().div(255.0)[None].to(self.device)
 
         self.model.set_reference(sup_t, msk_t)
         self.model.set_target(qry_t)
@@ -150,7 +151,7 @@ class MatcherVendorAdapter:
                 setattr(np, alias, target)
         _ensure_sys_path(Path(vendor_dir))
         from argparse import Namespace
-        from matcher.Matcher import build_model
+        from matcher.Matcher import build_matcher_oss
 
         args = Namespace(
             dinov2_size=dinov2_size,
@@ -185,7 +186,8 @@ class MatcherVendorAdapter:
             num_merging_mask=9,
             device=device,
         )
-        self.model = build_model(args)
+        self.device = device
+        self.model = build_matcher_oss(args)
 
     @torch.no_grad()
     def predict_one_shot(
@@ -195,9 +197,9 @@ class MatcherVendorAdapter:
         query_img_np: np.ndarray,
     ) -> dict[str, Any]:
         inp = self.model.input_size
-        sup_t = torch.from_numpy(cv2.resize(support_img_np, inp)).permute(2, 0, 1).float().div(255.0)[None, None]
-        msk_t = torch.from_numpy((cv2.resize(support_mask_np, inp, interpolation=cv2.INTER_NEAREST) > 0).astype(np.float32))[None, None]
-        qry_t = torch.from_numpy(cv2.resize(query_img_np, inp)).permute(2, 0, 1).float().div(255.0)[None]
+        sup_t = torch.from_numpy(cv2.resize(support_img_np, inp)).permute(2, 0, 1).float().div(255.0)[None, None].to(self.device)
+        msk_t = torch.from_numpy((cv2.resize(support_mask_np, inp, interpolation=cv2.INTER_NEAREST) > 0).astype(np.float32))[None, None].to(self.device)
+        qry_t = torch.from_numpy(cv2.resize(query_img_np, inp)).permute(2, 0, 1).float().div(255.0)[None].to(self.device)
 
         self.model.set_reference(sup_t, msk_t)
         self.model.set_target(qry_t)

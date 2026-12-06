@@ -21,7 +21,7 @@ def write_checksums_file(
     split_sha256: dict[str, str],
     out_path: str | Path,
 ) -> None:
-    """Write deterministic SHA256 checksum manifest covering archives and split CSV files."""
+    """Write deterministic LF SHA256 checksum manifest covering archives and split CSV files."""
     lines: list[str] = ["# Dataset archive SHA256 checksums"]
     for name in sorted(zip_sha256):
         lines.append(f"{zip_sha256[name]}  archives/{name}")
@@ -29,7 +29,7 @@ def write_checksums_file(
     lines.append("# Versioned split CSV SHA256 checksums")
     for name in sorted(split_sha256):
         lines.append(f"{split_sha256[name]}  splits/{name}")
-    Path(out_path).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    Path(out_path).write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -62,8 +62,8 @@ def main(argv: list[str] | None = None) -> None:
         master_df, audit = inspect_archives_to_manifest(zip_dir, cfg)
         splits_dir = Path(args.splits_dir)
         splits_dir.mkdir(parents=True, exist_ok=True)
-        (splits_dir / "duplicate_audit_report.json").write_text(
-            json.dumps(audit, indent=2), encoding="utf-8"
+        (splits_dir / "duplicate_audit_report.json").write_bytes(
+            (json.dumps(audit, indent=2) + "\n").encode("utf-8")
         )
         split_summary = generate_leak_free_splits(master_df, splits_dir, cfg)
         write_checksums_file(
